@@ -1,0 +1,48 @@
+name: Build BIT Miner APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'BIT-Miner-Android-Project-0.1.0.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q BIT-Miner-Android-Project-0.1.0.zip -d extracted
+
+      - name: Build APK
+        run: |
+          WRAPPER=$(find extracted -type f -name gradlew | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "Gradle wrapper tidak ditemukan dalam ZIP."
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          chmod +x "$WRAPPER"
+          "$WRAPPER" -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIT-Miner-APK
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
